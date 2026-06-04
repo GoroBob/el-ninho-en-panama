@@ -9,7 +9,7 @@ files are reproducible by re-running the fetch scripts.
 | File | Source | Produced by |
 |------|--------|-------------|
 | `noaa_oni.txt` | NOAA CPC Oceanic Niño Index (ascii) | `python -m panama_model.data.fetch_oni` |
-| `gatun_lake_levels.csv` | Panama Canal Authority / academic (Gatún Lake daily/monthly level) | manual — see `docs/sources/02_gatun_lake.md` |
+| `gatun_lake_history_acp.csv` | Panama Canal Authority — official daily Gatún level history (1965→present) | `python -m panama_model.data.fetch_gatun` |
 
 ## Conventions
 

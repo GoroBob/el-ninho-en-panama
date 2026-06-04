@@ -1,12 +1,19 @@
 """
 Build a curated Gatún Lake water-level dataset for Layer 1 calibration.
 
-There is **no clean, machine-readable, multi-decade Gatún Lake level series**
-available for automated download (see ``docs/sources/02_gatun_lake.md`` for the
-full investigation). The Panama Canal Authority (ACP) publishes daily levels
-via a JavaScript dashboard (AQUARIUS WebPortal) and a daily PDF indicator, but
-neither exposes a documented bulk-download API, and the underlying record
-(1965–present) requires manual acquisition.
+.. note::
+   **SUPERSEDED (kept as an offline fallback only).** The official ACP daily
+   history (1965–present) is now downloadable and is fetched by
+   ``panama_model.data.fetch_gatun``, which writes the same processed files from
+   real data. Prefer that. This module remains for offline use / provenance of
+   the originally-curated calibration points. Running it will *overwrite* the
+   processed files with the small curated set — re-run ``fetch_gatun`` afterward.
+
+There was **no clean, machine-readable, multi-decade Gatún Lake level series**
+available for automated download at the time this was written (see
+``docs/sources/02_gatun_lake.md``). The Panama Canal Authority (ACP) published
+daily levels via a JavaScript dashboard (AQUARIUS WebPortal) and a daily PDF
+indicator; the bulk CSV link was found later.
 
 To unblock Layer 1 we therefore curate two committed-in-code artifacts from
 reliable, citable published values:

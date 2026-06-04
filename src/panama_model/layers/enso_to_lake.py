@@ -10,17 +10,21 @@ Modeling approach (kept deliberately simple, per project principles):
 
     lake_anomaly_m(t) = intercept + slope * ONI(t - lag_months)
 
-where ``lake_anomaly_m`` is the lake level in meters relative to the ACP 5-year
+where ``lake_anomaly_m`` is the lake level in meters relative to the 1991–2020
 monthly climatology (the seasonal baseline). Absolute level is recovered by
 adding the climatology back.
 
-The regression is fit on the 2023–2025 El Niño drought-and-recovery cycle (the
-project's calibration anchor) and its coefficients are persisted to
-``data/processed/layer1_coefficients.yaml`` so callers do not refit per call.
+The regression is fit on the **official ACP daily Gatún history (1965–present)**
+aggregated to monthly anomalies (727 months over many ENSO cycles). ONI is a
+weak but highly significant linear predictor (r² ≈ 0.19): the relationship and
+the 2-month lead are robust, but ONI alone explains only part of lake-level
+variance — see the limitations in the methodology doc. Coefficients are
+persisted to ``data/processed/layer1_coefficients.yaml`` so callers do not refit
+per call.
 
 Data dependencies (regenerate with the data scripts before fitting):
     poetry run python -m panama_model.data.fetch_oni
-    poetry run python -m panama_model.data.build_gatun
+    poetry run python -m panama_model.data.fetch_gatun
 
 Refit + persist coefficients:
     poetry run python -m panama_model.layers.enso_to_lake
@@ -43,11 +47,9 @@ LAKE_CSV = REPO_ROOT / "data" / "processed" / "gatun_lake_monthly.csv"
 CLIM_CSV = REPO_ROOT / "data" / "processed" / "gatun_climatology.csv"
 COEFF_PATH = REPO_ROOT / "data" / "processed" / "layer1_coefficients.yaml"
 
-# Lag (months) by which ONI leads the lake anomaly. Chosen from the lagged
-# correlation scan (see notebooks/01_layer1_enso_lake_exploration.ipynb): the
-# correlation peaks at 1–2 months; we use 2 months because it sits inside the
-# hypothesised ~2–3 month window, uses the full calibration sample, and is less
-# sensitive to dropping a single edge observation than lag 1.
+# Lag (months) by which ONI leads the lake anomaly. The lagged-correlation scan
+# over the full 1965–2026 record (see notebooks/01_layer1_enso_lake_exploration.ipynb)
+# peaks at exactly 2 months, confirming the hypothesised ~2–3 month lead.
 DEFAULT_LAG_MONTHS = 2
 
 # Forecast quarters Q3 2026 -> Q2 2028 (the model's forecast period).
@@ -80,19 +82,22 @@ SCENARIO_ONI_SHAPE: dict[tuple[int, int], float] = {
     (2028, 2): 0.00,
 }
 
-# Quarterly Gatún climatology (ft, PLD), averaged from the monthly ACP 5-year
-# climatology. Used to convert anomalies back to absolute levels.
-QUARTER_CLIMATOLOGY_FT: dict[int, float] = {
-    1: (86.5 + 85.3 + 84.6) / 3,
-    2: (83.8 + 83.7 + 84.1) / 3,
-    3: (84.7 + 85.0 + 85.2) / 3,
-    4: (85.5 + 86.5 + 87.2) / 3,
-}
-
 
 def _month_index(year: int, month: int) -> int:
     """Return a monotonic month index for joining time series on a lag."""
     return year * 12 + (month - 1)
+
+
+def _quarter_climatology_ft() -> dict[int, float]:
+    """Quarterly Gatún climatology (ft, PLD), averaged from the monthly file.
+
+    Reads ``data/processed/gatun_climatology.csv`` (produced by the data layer)
+    and averages its monthly values into the four calendar quarters. Used to
+    convert modeled anomalies back to absolute levels.
+    """
+    clim = pd.read_csv(CLIM_CSV).set_index("month")["clim_level_ft"]
+    quarters = {1: (1, 2, 3), 2: (4, 5, 6), 3: (7, 8, 9), 4: (10, 11, 12)}
+    return {q: float(clim.loc[list(months)].mean()) for q, months in quarters.items()}
 
 
 def fit_model(lag_months: int = DEFAULT_LAG_MONTHS, save: bool = True) -> dict[str, float]:
@@ -112,7 +117,7 @@ def fit_model(lag_months: int = DEFAULT_LAG_MONTHS, save: bool = True) -> dict[s
         raise FileNotFoundError(
             "Processed data missing. Run:\n"
             "  poetry run python -m panama_model.data.fetch_oni\n"
-            "  poetry run python -m panama_model.data.build_gatun"
+            "  poetry run python -m panama_model.data.fetch_gatun"
         )
 
     oni = pd.read_csv(ONI_CSV)
@@ -142,11 +147,12 @@ def fit_model(lag_months: int = DEFAULT_LAG_MONTHS, save: bool = True) -> dict[s
         "n_observations": int(len(merged)),
         "rmse_anomaly_m": rmse,
         "mae_anomaly_m": mae,
-        "target": "gatun_lake_anomaly_m_vs_5yr_climatology",
+        "target": "gatun_lake_anomaly_m_vs_1991_2020_climatology",
         "fitted_on": date.today().isoformat(),
         "note": (
-            "Fit on curated 2023-2025 El Nino observations; illustrative, "
-            "small-sample. See docs/methodology/layer1_enso_to_lake.md."
+            "Fit on official ACP daily Gatun history (1965-present), aggregated "
+            "to monthly anomalies. ONI is a weak but highly significant linear "
+            "predictor (r2 ~ 0.19). See docs/methodology/layer1_enso_to_lake.md."
         ),
     }
 
@@ -173,7 +179,7 @@ def load_coefficients() -> dict[str, float]:
 def predict_lake_level(oni_value: float, lag_months: int | None = None) -> float:
     """Predict the Gatún Lake level anomaly (meters) from an ONI value.
 
-    The returned anomaly is relative to the ACP 5-year seasonal climatology.
+    The returned anomaly is relative to the 1991–2020 seasonal climatology.
     The ``lag_months`` argument documents the lead time embedded in the fit; it
     is accepted for API clarity but the prediction itself is the static
     regression line (the lag is applied when *selecting* which ONI value to
@@ -250,6 +256,7 @@ def predict_for_scenario(scenario_name: str) -> dict[str, object]:
 
     # Build the scenario's quarterly ONI path (including the seed quarter).
     oni_path = {qkey: peak_oni * frac for qkey, frac in SCENARIO_ONI_SHAPE.items()}
+    quarter_climatology_ft = _quarter_climatology_ft()
 
     quarter_order = sorted(SCENARIO_ONI_SHAPE.keys())
     projections = []
@@ -259,7 +266,7 @@ def predict_for_scenario(scenario_name: str) -> dict[str, object]:
         driving_oni = oni_path[lagged_key] if lagged_key is not None else oni_path[quarter_order[0]]
         anomaly_m = predict_lake_level(driving_oni)
         anomaly_ft = anomaly_m / FT_TO_M
-        level_ft = QUARTER_CLIMATOLOGY_FT[quarter] + anomaly_ft
+        level_ft = quarter_climatology_ft[quarter] + anomaly_ft
         projections.append(
             {
                 "quarter": f"{year}-Q{quarter}",

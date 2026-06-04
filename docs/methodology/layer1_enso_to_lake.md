@@ -4,21 +4,26 @@
 
 Translate El Niño intensity (the NOAA Oceanic Niño Index, ONI) into a **Gatún
 Lake water-level anomaly**, which Layer 2 then maps to canal draft and transit
-capacity. The physical chain: warm ENSO (high ONI) → suppressed rainfall over
-the Panama Canal watershed → the reservoir draws down a few months later. So the
-modeled relationship is **negative and lagged**.
+capacity. Physical chain: warm ENSO (high ONI) → suppressed rainfall over the
+Panama Canal watershed → the reservoir draws down a few months later. The
+modeled relationship is therefore **negative and lagged**.
 
 ## Data sources
 
 | Input | Source doc | Coverage |
 |-------|-----------|----------|
-| ONI (3-month SST anomaly, Niño 3.4) | [`01_noaa_oni.md`](../sources/01_noaa_oni.md) | 1950 → present (complete) |
-| Gatún Lake level (curated) | [`02_gatun_lake.md`](../sources/02_gatun_lake.md) | 8 monthly obs, 2023-08 → 2026-06 |
-| Gatún 5-yr monthly climatology (ACP) | [`02_gatun_lake.md`](../sources/02_gatun_lake.md) | seasonal baseline |
+| ONI (3-month SST anomaly, Niño 3.4) | [`01_noaa_oni.md`](../sources/01_noaa_oni.md) | 1950 → present |
+| **Gatún Lake daily level (official ACP)** | [`02_gatun_lake.md`](../sources/02_gatun_lake.md) | 1965 → present, daily |
 
-The lake target is the **anomaly** = observed level − ACP 5-year monthly
-climatology, which removes the strong annual wet/dry-season cycle and isolates
-the ENSO signal.
+The lake target is the **monthly anomaly** = monthly-mean level − 1991–2020
+monthly climatology, which removes the strong annual wet/dry-season cycle and
+isolates the ENSO signal. (After dropping `0.0`-ft sensor dropouts: 727 monthly
+points.)
+
+> **History.** Layer 1 was first calibrated on 8 hand-curated 2023–25 observations
+> because no bulk Gatún series seemed downloadable; the official ACP daily CSV
+> (1965–present) was found on 2026-06-04 and now drives the fit. The full record
+> *revised the slope down ~5×* — see "Why the numbers changed" below.
 
 ## Modeling approach
 
@@ -31,102 +36,95 @@ lake_anomaly_m(t) = intercept + slope · ONI(t − lag_months)
 
 - **Anomaly, not absolute level**, so the seasonal cycle does not contaminate
   the fit. Absolute level is recovered as `climatology(month) + anomaly`.
-- **Units:** meters for the anomaly (model contract); the underlying ACP data is
-  feet/PLD (1 ft = 0.3048 m).
+- **Units:** meters for the anomaly (model contract); underlying data is ft/PLD.
 
 ### Lag choice
 
-A lagged-correlation scan (lags 0–6 months; see
-`notebooks/01_layer1_enso_lake_exploration.ipynb`) gives the strongest negative
-correlation at **1–2 months** (r ≈ −0.95 to −0.87), confirming the hypothesised
-~2–3 month lead. We adopt **lag = 2 months** because it sits inside the
-hypothesised window, uses the **full** 8-observation sample (lag 1 drops an edge
-point to n=7), and is therefore more robust.
+A lagged-correlation scan (lags 0–12 months; see
+`notebooks/01_layer1_enso_lake_exploration.ipynb`) over the full 1965–2026 record
+gives the strongest negative correlation at **lag = 2 months** (and 2–3 months
+are nearly tied), confirming the hypothesised ~2–3 month lead.
 
 ## Fitted coefficients
 
-Fit on the 2023–2025 El Niño drawdown-and-recovery cycle
-(`data/processed/layer1_coefficients.yaml`):
+Fit on the full ACP record (`data/processed/layer1_coefficients.yaml`):
 
 | Coefficient | Value |
 |-------------|-------|
-| slope | **−1.200 m per °C ONI** |
-| intercept | **+0.303 m** |
+| slope | **−0.229 m per °C ONI** (≈ −0.75 ft/°C) |
+| intercept | **+0.045 m** |
 | lag | **2 months** |
-| r | −0.866 |
-| r² | 0.751 |
-| p-value | 0.0054 |
-| n | 8 |
+| r | −0.434 |
+| r² | **0.189** |
+| p-value | 8.3 × 10⁻³⁵ |
+| n | 727 months |
+| RMSE (anomaly) | 0.41 m (1.34 ft) |
 
-Interpretation: each +1.0 °C of ONI (≈ one El Niño category) lowers the lake by
-**~1.2 m (~3.9 ft)** two months later.
+Interpretation: each +1.0 °C of ONI lowers the monthly-mean lake by **~0.23 m
+(~0.75 ft)** two months later. The relationship is **highly significant but
+weak** — ONI explains only ~19% of monthly lake-anomaly variance.
+
+### Why the numbers changed (vs the earlier curated fit)
+
+The first fit (8 points, 2023–24 only) gave slope −1.20 m/°C and r² 0.75. That
+single super-event — amplified by an independent record Amazon drought — had a
+far steeper apparent response than the true long-run ENSO sensitivity. The
+60-year fit is the trustworthy one; the earlier value was a small-sample overfit
+(exactly the limitation we had flagged).
 
 ## Validation against 2024
 
-Predicted vs observed lake anomaly for the calibration points (the 2024 event
-dominates the sample):
-
-| Month | ONI(t−2) | Predicted (ft) | Observed (ft) |
-|-------|---------:|---------------:|--------------:|
-| 2023-08 | +0.84 | −2.3 | −5.4 |
-| 2023-09 | +1.12 | −3.4 | −5.5 |
-| 2023-11 | +1.60 | −5.3 | −5.5 |
-| 2024-03 | +1.92 | −6.6 | −4.6 |
-| 2024-04 | +1.62 | −5.4 | −4.8 |
-| 2024-08 | +0.22 | +0.1 |  0.0 |
-| 2025-02 | −0.42 | +2.6 | +3.6 |
-| 2026-06 | +0.48 | −0.9 | +1.1 |
-
-**Error metric: RMSE = 1.70 ft (0.52 m), MAE = 1.37 ft (0.42 m).** Against the
-lake's ~5 ft operating band this is a reasonable fit, and the model reproduces
-the key features of 2024: a deep negative anomaly through the dry season and a
-return toward normal by Aug 2024.
-
-> **Honesty note:** because the only reliable lake data lies *inside* the
-> 2023–25 event, this is an **in-sample** check, not out-of-sample validation.
-> The residuals also show the linear fit *lagging the lake's own dynamics* — it
-> over-predicts the drop at peak ONI (Mar 2024) because the real lake integrates
-> rainfall and bottoms out more gradually than ONI does.
+Over the full record, predicted vs observed monthly anomaly gives **RMSE = 1.34
+ft**. Restricting to the **2024 calendar year** (n = 12 months, the El Niño
+drawdown + recovery): **RMSE = 2.05 ft**, and the model correctly reads
+below-normal throughout the drawdown. Now genuinely *out-of-sample-capable*: the
+2024 months are a tiny fraction of the 727-month fit.
 
 ## Scenario projection
 
 `predict_for_scenario()` builds a canonical single-winter-peak El Niño ONI path
 (developing through mid-2026, peaking in the 2026/27 DJF, decaying through 2027),
 scaled to each scenario's **peak ONI = midpoint of its range** (Moderate 1.25,
-Strong 1.75, Super 2.5), applies the 2-month lag (≈1 quarter at quarterly
-resolution), and adds back the quarterly climatology. Projected minimum levels:
+Strong 1.75, Super 2.5), applies the 2-month lag, and adds back the quarterly
+climatology. Projected minimum levels (≈2027-Q2 dry season):
 
-| Scenario | Min level (≈2027-Q2) |
-|----------|----------------------|
-| Moderate | ~79.9 ft |
-| Strong   | ~78.0 ft |
-| Super    | ~75.0 ft |
+| Scenario | Min level |
+|----------|-----------|
+| Moderate | ~83.0 ft |
+| Strong   | ~82.6 ft |
+| Super    | ~82.1 ft |
 
-These are monotone in event strength and place the trough in the late dry season,
-as physically expected.
+Monotone in event strength, with the trough in the late dry season, as expected.
 
 ## Limitations (what the model does NOT capture)
 
-1. **Tiny, single-event, in-sample calibration** (n=8, one ENSO cycle). Slope/
-   intercept are sensitive to individual points, including two `approx` values.
-2. **Linear extrapolation.** Beyond the calibrated ONI range (~−0.4 to +2.0) the
-   line keeps going — the Super scenario implies ~75 ft, below anything observed.
-   Treat extreme-low projections as directional, not literal.
+1. **⚠️ Understates canal-relevant extremes.** This is the most important caveat.
+   The model predicts the *monthly-mean* anomaly with an *average* sensitivity,
+   so it projects mild troughs (~82 ft) — yet strong/super El Niños historically
+   drove dry-season **minima** to ~78 ft (1998, 2016) and forced draft
+   restrictions. A regression of *dry-season minimum vs peak ONI* is steeper
+   (≈ −1.0 ft/°C, r² ≈ 0.28) but **still** under-predicts those extremes. Treat
+   Layer 1's output as a conservative *central* estimate of the seasonal mean,
+   **not** a worst-case dry-season low. (Candidate improvement: model the
+   dry-season minimum and/or add a nonlinear/threshold term — see below.)
+2. **ONI is a weak predictor (r² ≈ 0.19).** El Niño raises the *risk* of a low
+   lake, but rainfall variability, the Amazon co-driver, watershed conditions and
+   ACP management explain most of the variance.
 3. **No multi-year carryover.** Real droughts deplete storage cumulatively; a
-   second dry El Niño year starts lower. A static `anomaly = f(ONI)` map misses this.
-4. **No water management / engineering.** Ignores ACP conservation measures,
-   draft-cap feedback, the (future) Río Indio reservoir, dredging, and the Amazon-
-   drought co-driver that worsened 2023–24 independently of ENSO.
-5. **Climatology baseline includes drought years** (2021–25), so it is depressed
-   vs a true long-term normal; anomalies are conservative.
-6. **Missing 1997-98 / 2015-16 lake levels** — could not be obtained numerically,
-   so the strongest historical analogues are not in the fit.
+   static `anomaly = f(ONI)` map misses this.
+4. **Residual non-stationarity.** Deseasonalising removes the annual cycle but
+   not the multi-decade trend from rising water demand (2016 expansion) or the
+   ACP's active conservation/management response (see
+   `docs/sources/03_acp_elnino_response_for_article.md`).
+5. **Linear extrapolation** beyond the calibrated ONI range remains directional only.
 
 ## How to refit
 
-After updating `data/processed/oni.csv` and/or `data/processed/gatun_lake_monthly.csv`:
+After updating the data (`fetch_oni` and/or `fetch_gatun`):
 
 ```bash
+poetry run python -m panama_model.data.fetch_oni
+poetry run python -m panama_model.data.fetch_gatun
 poetry run python -m panama_model.layers.enso_to_lake   # refits + rewrites layer1_coefficients.yaml
 ```
 

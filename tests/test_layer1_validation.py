@@ -1,17 +1,16 @@
 """
-Layer 1 validation: ONI -> Gatún Lake level regression against 2024.
+Layer 1 validation: ONI -> Gatún Lake level regression.
 
-This is a *sanity check*, not a precision unit test. The model is calibrated on
-a small curated set of 2023–2025 observations (the project's 2024 El Niño
-anchor), so we assert only that:
+Sanity checks (not precision unit tests) against the official ACP daily Gatún
+history (1965–present), aggregated to monthly anomalies. We assert that:
 
-1. The fitted relationship has the physically expected sign and rough magnitude
-   (El Niño -> lower lake).
-2. Predictions reproduce the observed 2024 drawdown to within a documented
-   tolerance (RMSE / MAE), and we surface those numbers so they can be cited in
-   the methodology write-up.
-3. Scenario projections are monotone in event strength and stay physically
-   plausible.
+1. The fitted relationship has the physically expected sign (El Niño -> lower
+   lake) and is statistically significant, while acknowledging it is *weak*
+   (ONI explains only ~19% of monthly variance).
+2. Predictions track observed levels within a documented tolerance, both over
+   the full record and specifically through the 2024 El Niño, and we surface
+   those numbers (RMSE / MAE) so they can be cited honestly.
+3. Scenario projections are monotone in event strength.
 
 Run:
     poetry run pytest tests/test_layer1_validation.py -v -s
@@ -26,16 +25,14 @@ import pytest
 
 from panama_model.layers import enso_to_lake
 
-# Tolerance for the 2024 validation, in feet. The lake's full operating band is
-# ~5 ft; we accept ~2 ft RMSE as "reasonable" for an illustrative single-event
-# calibration. (RMSE is reported regardless so it can be cited honestly.)
-RMSE_TOLERANCE_FT = 2.5
+# Tolerance for the full-record fit, in feet. RMSE is reported regardless.
+RMSE_TOLERANCE_FT = 2.0
 
 FT_TO_M = enso_to_lake.FT_TO_M
 
 
 def _validation_frame() -> pd.DataFrame:
-    """Pair each observed 2024 lake anomaly with its lag-shifted ONI driver."""
+    """Pair each monthly lake anomaly with its lag-shifted ONI driver."""
     coeffs = enso_to_lake.load_coefficients()
     lag = int(coeffs["lag_months"])
 
@@ -52,39 +49,44 @@ def _validation_frame() -> pd.DataFrame:
     return merged
 
 
-def test_relationship_sign_and_strength() -> None:
-    """El Niño should lower the lake: slope negative, fit not trivially weak."""
+def test_relationship_sign_and_significance() -> None:
+    """El Niño lowers the lake: slope negative, highly significant (if weak)."""
     coeffs = enso_to_lake.load_coefficients()
     assert coeffs["slope_m_per_oni"] < 0, "ONI -> lake slope must be negative"
-    assert coeffs["r_squared"] > 0.5, "Calibration fit unexpectedly weak"
+    assert coeffs["p_value"] < 1e-3, "Relationship should be statistically significant"
+    # It is real but modest — guard against an implausibly strong (over-fit) claim.
+    assert 0.1 < coeffs["r_squared"] < 0.6
 
 
-def test_2024_drawdown_reproduced() -> None:
-    """Predictions should track the observed 2023–2025 levels within tolerance."""
+def test_full_record_fit_within_tolerance() -> None:
+    """Predictions track the 1965–2026 monthly anomalies within tolerance."""
     merged = _validation_frame()
     errors_ft = (merged["anomaly_m"] - merged["pred_anomaly_m"]) / FT_TO_M
     rmse_ft = math.sqrt((errors_ft**2).mean())
     mae_ft = errors_ft.abs().mean()
-
-    # Surface the numbers (visible with pytest -s) for the methodology doc.
-    print(f"\nLayer 1 validation (n={len(merged)}): RMSE={rmse_ft:.2f} ft, MAE={mae_ft:.2f} ft")
-    for _, row in merged.iterrows():
-        obs_ft = row["anomaly_ft"]
-        pred_ft = row["pred_anomaly_m"] / FT_TO_M
-        print(
-            f"  {int(row['year'])}-{int(row['month']):02d}: "
-            f"ONI {row['oni_value']:+.2f} -> pred {pred_ft:+.1f} ft / obs {obs_ft:+.1f} ft"
-        )
-
-    assert rmse_ft < RMSE_TOLERANCE_FT, f"2024 RMSE {rmse_ft:.2f} ft exceeds {RMSE_TOLERANCE_FT} ft"
+    print(f"\nFull-record fit (n={len(merged)}): RMSE={rmse_ft:.2f} ft, MAE={mae_ft:.2f} ft")
+    assert rmse_ft < RMSE_TOLERANCE_FT, f"Full-record RMSE {rmse_ft:.2f} ft exceeds tolerance"
 
 
-def test_2024_dry_season_low_predicted() -> None:
-    """The Apr-2024 dry-season trough (ONI still elevated) should read clearly low."""
-    # FMA 2024 ONI (= +1.26) leads the Apr-2024 lake level by the fitted 2-month lag.
-    pred_m = enso_to_lake.predict_lake_level(1.26)
-    pred_ft = pred_m / FT_TO_M
-    assert pred_ft < -2.0, "Expected a pronounced negative anomaly at peak-decay ONI"
+def test_2024_event_tracked() -> None:
+    """Through the 2024 El Niño the model should read clearly below normal."""
+    merged = _validation_frame()
+    y2024 = merged[merged["year"] == 2024]
+    assert not y2024.empty
+    errors_ft = (y2024["anomaly_m"] - y2024["pred_anomaly_m"]) / FT_TO_M
+    rmse_ft = math.sqrt((errors_ft**2).mean())
+    print(f"2024 validation (n={len(y2024)}): RMSE={rmse_ft:.2f} ft")
+    # The model should predict a negative anomaly during the 2024 drawdown...
+    assert y2024["pred_anomaly_m"].min() < 0
+    # ...and observed 2024 levels were indeed below the seasonal normal.
+    assert y2024["anomaly_ft"].min() < -1.0
+    assert rmse_ft < 3.5, f"2024 RMSE {rmse_ft:.2f} ft unexpectedly large"
+
+
+def test_predictions_negative_under_el_nino() -> None:
+    """Any El Niño-range ONI should yield a below-normal predicted anomaly."""
+    assert enso_to_lake.predict_lake_level(1.0) < 0
+    assert enso_to_lake.predict_lake_level(2.0) < enso_to_lake.predict_lake_level(1.0)
 
 
 def test_scenarios_monotone_in_strength() -> None:
@@ -94,8 +96,6 @@ def test_scenarios_monotone_in_strength() -> None:
         proj = enso_to_lake.predict_for_scenario(name)
         mins[name] = min(p["level_ft"] for p in proj["projections"])
     assert mins["Moderate"] > mins["Strong"] > mins["Super"]
-    # Sanity: even the Moderate trough dips below the ~84 ft seasonal normal.
-    assert mins["Moderate"] < 84.0
 
 
 def test_unknown_scenario_raises() -> None:
