@@ -85,3 +85,44 @@ Downloads the raw CSV to `data/raw/gatun_lake_history_acp.csv` and writes:
 anomalies, the file Layer 1 consumes). Idempotent; uses the system CA bundle
 fallback for the ACP host (same as the ONI fetcher).
 Implementation: [`src/panama_model/data/fetch_gatun.py`](../../src/panama_model/data/fetch_gatun.py).
+
+---
+
+## ACP Gatún Lake *projection* (short-term forecast) — added 2026-06-04
+
+Separate from the historical record above, the ACP also publishes a **short-term
+projection** of the Gatún level (its operational forecast, not observations).
+
+- **Entry page:** https://evtms-rpts.pancanal.com/eng/h2o/index.html
+- **Projection CSV (machine-readable):** https://evtms-rpts.pancanal.com/eng/h2o/Gatun_Water_Level_Projection.csv
+- **Indicators PDF (chart):** https://evtms-rpts.pancanal.com/eng/h2o/GatunWaterIndicators.pdf
+- **Access date:** 2026-06-04 · **Last projection upload (per PDF):** 2026-06-02 14:23 GMT-5
+
+**What it contains:** a daily "Probable" projected lake level (ft, PLD) for the
+coming weeks. On the 2026-06-04 snapshot it runs **2026-06-01 → 2026-08-05** and
+stays within **84.8–85.2 ft**, declining gently from 85.2 ft (Jun 1, = the
+official current level) to 84.8 ft (Aug 5).
+
+**Forecast horizon:** ~2 months only.
+
+**⚠️ Known limitations (important for the Layer 1 rebuild):**
+- The projection **stops in early August 2026** — it does **not** reach the
+  Nov 1 dry-season start, and does **not** cover the 2026-27 dry-season minimum
+  (Dec–Apr), which is the canal-critical quantity. Use it only as the
+  *starting-condition* signal heading into the dry season, not as the outcome.
+- It is ACP's own operational estimate ("for reference purposes only").
+
+**Snapshot stored:**
+- `data/raw/acp_gatun_projection_2026-06-04.pdf` — raw indicators PDF.
+- `data/processed/gatun_projection.csv` — `date, level_ft_projected, download_date, source`.
+- `data/processed/gatun_projection_meta.json` — derived
+  `projected_dry_season_start_level_ft` = **84.8 ft @ 2026-08-05** (the latest
+  projected date, since the projection does not reach Nov 1).
+
+**Data-quality caveat on this snapshot:** the precise daily projection CSV could
+**not** be downloaded on 2026-06-04 (ACP host unreachable — DNS/connection
+failure). Values in `gatun_projection.csv` were therefore **read from the
+rendered indicators-PDF chart** at its x-axis tick marks, quantized to the
+chart's 0.1-ft grid (start/end high-confidence; intermediate ticks ±0.1 ft).
+**Re-fetch `Gatun_Water_Level_Projection.csv` for exact daily values when the
+ACP host is reachable** (logged in task-1 data gaps).
