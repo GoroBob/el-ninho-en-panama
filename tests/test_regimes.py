@@ -15,11 +15,12 @@ from panama_model.layers import regimes
 from panama_model.layers.regimes import classify_regime, is_unexpected_crash
 
 # (prior_dec1_level_ft, peak_oni, expected_regime) for the named anchors.
+# R3 low-start cut = 84.5 (accepted task-2 revision): 1998/2016 (start 84.11) -> R3.
 NAMED_EVENTS = [
-    (1973, 86.12, 2.12, "R2"),  # protected Super (high start)
+    (1973, 86.12, 2.12, "R2"),  # protected Super (full starting pool)
     (1983, 86.42, 2.23, "R2"),
-    (1998, 84.11, 2.40, "R2"),  # catastrophic, buffer-zone start
-    (2016, 84.11, 2.75, "R2"),  # catastrophic, buffer-zone start
+    (1998, 84.11, 2.40, "R3"),  # catastrophic, sub-84.5 start
+    (2016, 84.11, 2.75, "R3"),  # catastrophic, sub-84.5 start
     (2020, 82.70, 0.66, "R3"),  # compounded crash (low start)
     (2024, 81.81, 2.06, "R3"),  # compounded crash (low start)
 ]
@@ -30,11 +31,10 @@ def test_named_events_classify(year: int, dec1: float, oni: float, expected: str
     assert classify_regime(dec1, oni) == expected, f"{year} misclassified"
 
 
-def test_catastrophic_events_are_r2_or_r3() -> None:
-    """The four catastrophic dry seasons must not land in R1 or R4."""
-    for _year, dec1, oni, _exp in NAMED_EVENTS:
-        if (dec1, oni) in {(84.11, 2.40), (84.11, 2.75), (82.70, 0.66), (81.81, 2.06)}:
-            assert classify_regime(dec1, oni) in {"R2", "R3"}
+def test_catastrophic_events_are_r3() -> None:
+    """The four catastrophic dry seasons land in R3 under the 84.5 cut."""
+    for dec1, oni in {(84.11, 2.40), (84.11, 2.75), (82.70, 0.66), (81.81, 2.06)}:
+        assert classify_regime(dec1, oni) == "R3"
 
 
 def test_1973_protected_super_is_r2() -> None:
@@ -53,18 +53,18 @@ def test_unexpected_crash_flag_for_2014_and_2019() -> None:
     assert is_unexpected_crash("R3", 78.0) is False
 
 
-def test_low_start_boundary_84() -> None:
-    """84.0 ft is the low/high divide: <84 is low-start (R3/R4)."""
-    assert classify_regime(83.99, 0.6) == "R3"
-    assert classify_regime(83.99, 0.4) == "R4"
-    assert classify_regime(84.0, 0.6) == "R1"  # 84.0 is high-start (buffer), mild ENSO
-    assert classify_regime(84.0, 1.6) == "R2"
+def test_low_start_boundary_845() -> None:
+    """84.5 ft is the low/high divide: <84.5 is low-start (R3/R4)."""
+    assert classify_regime(84.49, 0.6) == "R3"
+    assert classify_regime(84.49, 0.4) == "R4"
+    assert classify_regime(84.5, 0.6) == "R1"  # 84.5 is high-start (buffer), mild ENSO
+    assert classify_regime(84.5, 1.6) == "R2"
 
 
-def test_buffer_zone_84_to_85() -> None:
-    """[84,85) classifies by ONI only (R1 if <1.5 else R2)."""
-    assert classify_regime(84.5, 1.49) == "R1"
-    assert classify_regime(84.5, 1.5) == "R2"
+def test_buffer_zone_845_to_85() -> None:
+    """[84.5,85) classifies by ONI only (R1 if <1.5 else R2)."""
+    assert classify_regime(84.7, 1.49) == "R1"
+    assert classify_regime(84.7, 1.5) == "R2"
     assert classify_regime(84.99, 2.5) == "R2"
 
 

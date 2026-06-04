@@ -10,43 +10,43 @@ trajectory sampler (task 3) and scenario engine (task 4) come later.
 
 ## The four regimes
 
+> **Threshold revision accepted (post task-2 review):** the R3 low-start cut was
+> moved **84.0 → 84.5 ft**. This is the version used from task 3 onward.
+
 | Regime | Definition | Meaning |
 |--------|------------|---------|
-| **R1 Routine** | start ≥ 84.0 ft AND peak ONI < 1.5 | buffered; no crash expected |
-| **R2 Stressed but buffered** | start ≥ 84.0 ft AND peak ONI ≥ 1.5 | strong/super ENSO, usually buffered |
-| **R3 Compounded crash** | start < 84.0 ft AND peak ONI ≥ 0.5 | depleted start + El Niño → catastrophic |
-| **R4 Depleted routine** | start < 84.0 ft AND peak ONI < 0.5 | low start, neutral/La Niña |
+| **R1 Routine** | start ≥ 84.5 ft AND peak ONI < 1.5 | buffered; no crash expected |
+| **R2 Stressed but buffered** | start ≥ 84.5 ft AND peak ONI ≥ 1.5 | strong/super ENSO, usually buffered |
+| **R3 Compounded crash** | start < 84.5 ft AND peak ONI ≥ 0.5 | depleted start + El Niño → catastrophic |
+| **R4 Depleted routine** | start < 84.5 ft AND peak ONI < 0.5 | low start, neutral/La Niña |
 
-"Start" = Gatún level on 1 December of the prior calendar year. The [84.0, 85.0)
+"Start" = Gatún level on 1 December of the prior calendar year. The [84.5, 85.0)
 band is the buffer zone (classified by ONI only: R1 if < 1.5 else R2).
 
-## Final thresholds — kept at the proposed hypotheses (84.0 / 85.0)
+## Final thresholds — R3 cut revised 84.0 → 84.5 (accepted in review)
 
-The proposed thresholds were retained **unchanged**. I evaluated the one
-authorized tweak (raising the R3 start cut 84.0 → 84.5) and **did not apply it**:
+Task 2 originally proposed 84.0/85.0 and I flagged 84.5 as a recommended shift
+that I declined to make autonomously (only 2 same-valued events, 1998/2016 at
+84.11 ft, change label — below the task's "≥3 events" bar). **The reviewer
+accepted the shift**, so the canonical cut is now **84.5**:
 
-- A 84.5 cut gives a *visibly cleaner* separation — R2 outcomes become
-  [81.6, 83.6] ft and R3 outcomes [78.5, 80.5] ft, non-overlapping — and would
-  bring R3 to n=4 (avoiding its sample warning) and R2 to n=6 (matching the
-  task's expected counts).
-- **But only 2 historical events change label** (1998 and 2016), and they share
-  an *identical* start value (84.11 ft) — so the shift fits a single boundary
-  point. The task authorizes a shift only when ≥ 3 events change for the better;
-  that bar is **not** met, so per the task's own governance I left the thresholds
-  as specified and flag 84.5 as a **recommendation for human review** (see
-  Ambiguities). The within-R2 spread this leaves is real signal and is better
-  handled by the task-3 outcome distribution + the unexpected-crash residual than
-  by moving a threshold to fit two points.
+- Cleaner separation — R2 outcomes [81.6, 83.6] ft and R3 outcomes [78.3, 80.5] ft
+  are now **non-overlapping**.
+- R3 → n=4 (the four catastrophic events 1998/2016/2020/2024; no sample warning).
+- R2 → n=6 (the buffered high-start strong/super events).
 
-## Historical regime counts (61 dry seasons, 1965–2025)
+## Historical regime counts (61 dry seasons, 1965–2025; 84.5 cut)
 
 | Regime | n | Notes |
 |--------|---|-------|
 | R1 | 49 | dominant — the lake is almost always high on 1 Dec |
-| R2 | 8 | 1966, 1973, 1983, 1988, 1992, 1998, 2010, 2016 |
-| R3 | **2** | 2020, 2024 — **⚠ SAMPLE-SIZE WARNING (< 3)** |
-| R4 | **0** | none — **⚠ SAMPLE-SIZE WARNING (< 3)** |
+| R2 | 6 | 1966, 1973, 1983, 1988, 1992, 2010 |
+| R3 | 4 | 1998, 2016, 2020, 2024 (the catastrophic events) |
+| R4 | **0** | none observed — **⚠ SAMPLE-SIZE WARNING (< 3)** |
 | null | 2 | 1965, 2003 (missing prior-Dec-1 level) |
+
+(The task-3 brief cites "R2 n=8" — that was the pre-revision count; after moving
+1998/2016 to R3 the correct post-revision counts are R2=6, R3=4.)
 
 **Important structural finding.** Because the starting variable is the **1-Dec
 level** — and the lake is reliably refilled by December (mean Aug→Dec rise +2.3

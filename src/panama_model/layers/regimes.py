@@ -36,13 +36,13 @@ OUT_CSV = REPO_ROOT / "data" / "processed" / "historical_regimes.csv"
 
 # --------------------------------------------------------------------------- #
 # Regime thresholds (ft on PLD for level; °C ONI for ENSO).
-# These are the task's proposed starting hypotheses, kept UNCHANGED: see the
-# methodology doc for why a 0.5-ft shift (R3 cut 84.0 -> 84.5) was evaluated but
-# NOT applied (only 2 same-valued events would change label, below the task's
-# documented ">=3 events" bar for an autonomous threshold shift).
+# The low-start cut was revised 84.0 -> 84.5 after the task-2 review (the
+# recommended shift was accepted): this moves the 1998 and 2016 buffer-zone
+# Super crashes (start 84.11 ft) into R3, giving non-overlapping R2/R3 outcome
+# ranges and R3 n=4. See docs/findings/regime_classification.md.
 # --------------------------------------------------------------------------- #
 HIGH_START_FT = 85.0  # at/above -> clearly "high start"
-LOW_START_FT = 84.0  # below -> "low / depleted start"; [84,85) is the buffer zone
+LOW_START_FT = 84.5  # below -> "low / depleted start"; [84.5,85) is the buffer zone
 STRONG_ONI = 1.5  # at/above -> Strong or Super El Niño
 ELNINO_ONI = 0.5  # at/above -> any El Niño
 
