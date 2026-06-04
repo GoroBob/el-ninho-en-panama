@@ -24,11 +24,19 @@ Quantitative model of the 2026–2027 El Niño event's impact on Panama Canal ca
 - Favor regression, lookup tables, and elasticity models over neural networks
 - Every equation and assumption must be explainable to a shipping economist
 
-### 3. Deterministic, Not Stochastic
+### 3. Probabilistic where the science demands it (revised in Layer 1 v2)
 
-- No random walks, no Monte Carlo (for now)
-- Each layer produces a single output trajectory per scenario per quarter
-- Uncertainty can be added later via sensitivity analysis or scenario branching
+- **Layer 1 (v2) is Monte Carlo / probabilistic.** The dry-season minimum is driven
+  by an interaction (starting condition × ENSO) with a threshold-like response, so
+  Layer 1 samples a distribution of starting levels and ENSO peaks and reports a
+  *distribution* of outcomes (and a residual unexpected-crash probability), not a
+  single trajectory. See `docs/decisions/ADR-007-layer1-v1-to-v2-regime-engine.md`.
+- **Layers 2–5 remain deterministic for now** — a single output per scenario; add
+  stochasticity later only where it's defensible.
+- **Still no black-box ML.** Layer 1 v2 uses transparent regime rules + historical
+  *analog* sampling + a documented management response — every step is explainable
+  to a shipping economist. (The original "no Monte Carlo" rule was relaxed here
+  because a point estimate materially understated the tail risk.)
 
 ### 4. 2024 El Niño as Calibration Anchor
 
@@ -42,8 +50,9 @@ Quantitative model of the 2026–2027 El Niño event's impact on Panama Canal ca
 
 ### Resolution & Timeline
 
-- **Quarterly resolution** (not monthly): Matches available data granularity, avoids false precision
-- **Forecast period:** Q3 2026 → Q2 2028 (8 quarters)
+- **Quarterly resolution** (not monthly) for the **cascade output**: matches data granularity, avoids false precision
+- **Exception — Layer 1 v2** runs at **daily resolution within the dry season** (Dec–Apr) and reports a **dry-season-minimum distribution per dry season** (2026-27, 2027-28), because the canal-critical quantity is the seasonal *minimum*, not a quarterly mean. This still maps onto the forecast window below.
+- **Forecast period:** Q3 2026 → Q2 2028 — i.e., the **2026-27 and 2027-28 dry seasons** (the two horizons Layer 1 forecasts)
 - **Baseline strategy:**
   - *Incremental baseline:* Q1 2026 (immediately pre-event)
   - *Historical-normal baseline:* Q1 2024 (pre-2024 El Niño, for long-term comparison)
@@ -58,7 +67,7 @@ Quantitative model of the 2026–2027 El Niño event's impact on Panama Canal ca
 
 | Layer | Method | Calibration |
 |-------|--------|-------------|
-| 1: ENSO → Lake | Lagged regression (ONI → lake level) | 2024 event |
+| 1: ENSO → Lake | **Regime engine v2** — (Dec-1 start × peak ONI) → regime → analog trajectory + ACP management response, run as a Monte Carlo two-horizon forecast | R3 events 1998/2016/2020/2024 (leave-one-out) |
 | 2: Lake → Capacity | Deterministic lookup (Panama Canal Authority rules) | Operational data |
 | 3: Capacity → Rerouting | Per-vessel-class threshold rules | Operator behavior 2024 |
 | 4: Rerouting → Fleet | Ton-mile arithmetic | Baseline fleet capacity |
@@ -140,28 +149,35 @@ Quantitative model of the 2026–2027 El Niño event's impact on Panama Canal ca
 
 ### Built ✅
 
-- Repository structure and Git initialization
-- Poetry project configuration (`pyproject.toml`)
-- `.gitignore` with Python, IDE, OS, and data artifact rules
-- Five layer module stubs in `src/panama_model/layers/`
-- Scenario definitions in `scenarios.py`
-- Route definitions in `routes.py`
-- Configuration constants in `config.py`
-- Placeholder Streamlit dashboard in `dashboard/app.py`
-- Documentation structure (`docs/methodology/`, `docs/sources/`, etc.)
-- README.md and this file
-- ROADMAP.md with phased plan and per-layer progress tracking
+- Repository structure, Git, Poetry config, `.gitignore`, tooling (ruff/black/pytest)
+- Route definitions (`routes.py`), config constants (`config.py`)
+- Scenario definitions in the `scenarios/` package (`scenarios/__init__.py`)
+- Placeholder Streamlit dashboard, documentation structure, README/ROADMAP
+- **Layer 1 — fully rebuilt (v2 regime engine):**
+  - Data pipeline: NOAA ONI + RONI, official ACP daily Gatún history (1965→present),
+    MEI v2, NOAA ENSO forecast snapshot, ACP projection snapshot
+    (`data/fetch_oni.py`, `data/fetch_gatun.py`, `data/build_layer1_diagnostics.py`)
+  - Regime classifier (`layers/regimes.py`) + labeled history
+  - Analog trajectory sampler + ACP management response (`layers/trajectory.py`)
+  - Monte Carlo two-horizon scenario engine (`scenarios/dry_season.py`)
+  - Notebooks, methodology + findings docs, and tests
+    (`tests/test_regimes.py`, `test_trajectory.py`, `test_scenarios.py`)
+  - **v1 linear model (`layers/enso_to_lake.py`) deprecated** (kept for reference) tracking
 
 See ROADMAP.md at the repo root for the phased plan and per-layer progress. Keep ROADMAP.md in sync with reality — when a layer step is completed, check it off there.
 
 ### Pending ⏳
 
-- **Layer calibration:** Implement `enso_to_lake.py`, `lake_to_capacity.py`, etc. (awaiting 2024 data)
-- **Data pipeline:** Fetch and clean NOAA ONI, Canal Authority, freight data
-- **Dashboard visualizations:** Time series, sensitivity analysis, route breakdowns
-- **Test suite:** Unit tests for layer functions and integration tests
+- **Layers 2–5:** still stubs — `lake_to_capacity.py`, `capacity_to_rerouting.py`,
+  `rerouting_to_fleet.py`, `fleet_to_rates.py` (Layer 2 consumes Layer 1's
+  dry-season-minimum distribution; the "implied transit-day reduction" is a
+  placeholder awaiting Layer 2/3)
+- **Layer 1 v2 data gaps:** no watershed rainfall data (the unexpected-crash
+  residual stands in); small R2/R3 analog pools; RONI→ONI offset is approximate
+- **Integration:** wire Layers 1–5 into one cascade pipeline
+- **Dashboard visualizations:** time series, sensitivity, route breakdowns
+- **Test suite:** Layer 1 covered; Layers 2–5 + integration tests pending
 - **Containerization:** Docker setup for reproducible deployment
-- **External documentation:** Detailed methodology write-ups in `docs/methodology/`
 
 ---
 
@@ -180,17 +196,24 @@ Methodology and source documents are produced as part of each layer's loop, not 
 
 ---
 
-## Quick Reference: Key Functions to Implement
+## Quick Reference: Key Functions
 
-All functions below raise `NotImplementedError` and need implementation:
+**Layer 1 — DONE (v2 regime engine).** Entry points:
 
-1. `layers/enso_to_lake.py::compute_lake_level_from_oni(oni_index, lag_quarters)`
-2. `layers/lake_to_capacity.py::compute_daily_transits_from_lake_level(lake_level_anomaly)`
-3. `layers/capacity_to_rerouting.py::compute_rerouting_flags(daily_transits_by_class)`
-4. `layers/rerouting_to_fleet.py::compute_fleet_capacity_reduction(rerouting_flags, period)`
-5. `layers/fleet_to_rates.py::compute_freight_rate_increase(fleet_capacity_reduction, route)`
+- `layers/regimes.py::classify_regime(prior_dec1_level_ft, peak_oni)` → R1–R4
+- `layers/trajectory.py::sample_trajectory(...)` + `apply_management_response(...)`
+- `scenarios/dry_season.py::run_scenarios(horizon, starting_level_distribution, enso_probability_distribution, ...)` → two-horizon forecast
+- `layers/enso_to_lake.py` — **v1, DEPRECATED** (kept for reference; do not use)
 
-Each function has a TODO list in its module docstring.
+**Layers 2–5 — still stubs** (raise `NotImplementedError`; TODO list in each docstring):
+
+1. `layers/lake_to_capacity.py::compute_daily_transits_from_lake_level(lake_level_anomaly)`
+2. `layers/capacity_to_rerouting.py::compute_rerouting_flags(daily_transits_by_class)`
+3. `layers/rerouting_to_fleet.py::compute_fleet_capacity_reduction(rerouting_flags, period)`
+4. `layers/fleet_to_rates.py::compute_freight_rate_increase(fleet_capacity_reduction, route)`
+
+Layer 1's handoff to Layer 2 is the **dry-season-minimum distribution** (plus a
+provisional, placeholder "implied transit-day reduction" that Layer 2/3 replaces).
 
 ---
 

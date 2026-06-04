@@ -32,32 +32,35 @@ We do not separate "gather all data" from "build all models," and we do not writ
 
 Layers are done in causal order: 1 → 2 → 3 → 4 → 5.
 
-#### Layer 1 — ENSO → Gatun Lake level
-Approach: lagged regression of ONI index against lake level anomaly (~2–3 month lag expected).
-Key data sources expected: NOAA ONI index, Panama Canal Authority lake level history.
-- [x] Data collected (NOAA ONI)
-- [x] Data collected (Gatun Lake levels) — **official ACP daily history, 1965→present**
-- [x] Sources documented
-- [x] Exploratory notebook complete (ONI vs lake level relationship visible?)
-- [x] Model implemented
-- [x] Validated against 2024
-- [x] Methodology written up
+#### Layer 1 — ENSO → Gatun Lake level ✅ (rebuilt as v2 regime engine)
+Approach (v2): a **regime-based Monte Carlo scenario engine**. The dry-season
+minimum is driven by the interaction of starting condition (Dec-1 prior-year lake
+level) and ENSO peak (peak ONI), with a threshold-like response. We classify into
+four regimes (R1–R4), sample a daily trajectory from historical **analogs**, apply
+an ACP **management response**, and run it as a Monte Carlo over the starting-level
+and ENSO distributions to produce a two-horizon (2026-27, 2027-28) forecast.
+- [x] Data collected (NOAA ONI + RONI; official ACP daily Gatún history 1965→present; MEI v2; NOAA ENSO + ACP projection snapshots)
+- [x] Sources documented (`docs/sources/01`–`05`)
+- [x] Exploratory + scenario notebooks complete
+- [x] Model implemented (v2 regime engine)
+- [x] Validated (leave-one-out vs R3 events 1998/2016/2020/2024, RMSE ≤ 1.05 ft)
+- [x] Methodology / findings written up
 
-**Layer 1 notes (built 2026-06-04; refit on full ACP data same day):**
-- **ONI:** fetched 1950→present (916 seasons) via `python -m panama_model.data.fetch_oni`.
-- **Gatun Lake — GAP CLOSED.** Found the official ACP downloadable CSV (daily,
-  1965→present). `python -m panama_model.data.fetch_gatun` downloads + cleans it
-  (727 monthly means, deseasonalised vs a 1991–2020 climatology). The earlier
-  curated 8-point set (`build_gatun.py`) is now an offline fallback only.
-- **Model:** lagged linear regression, lag = 2 months (confirmed on full record),
-  slope **−0.229 m/°C**, intercept +0.045 m, **r² = 0.19**, p = 8e-35, n = 727.
-  The relationship is highly significant but **weak**.
-- **2024 validation:** full-record RMSE = 1.34 ft; 2024-only RMSE = 2.05 ft.
-- **⚠️ Key caveat / follow-up:** the monthly-mean linear model **understates the
-  dry-season minima** that actually trigger draft restrictions (projects ~82 ft
-  troughs vs ~78 ft observed in 1998/2016). Candidate Layer-1 v2: model the
-  dry-season *minimum* vs peak ONI (steeper, r² ≈ 0.28) and/or a nonlinear term.
-  Decision pending — see methodology doc limitations.
+**Layer 1 v2 — built 2026-06-04 (4-task rebuild). See `docs/decisions/ADR-007-layer1-v1-to-v2-regime-engine.md`.**
+- **Regime classifier** (`layers/regimes.py`): R1 Routine (n=49), R2 Stressed-but-
+  buffered (n=6), R3 Compounded-crash (n=4: 1998/2016/2020/2024), R4 Depleted-
+  routine (n=0, unobserved → documented fallback). Low-start cut = 84.5 ft.
+- **Trajectory + management** (`layers/trajectory.py`): analog sampling +
+  piecewise ACP defense with a hard 78 ft floor; LOO RMSE ≤ 1.05 ft.
+- **Scenario engine** (`scenarios/dry_season.py`): Monte Carlo two-horizon forecast.
+- **Headline forecast:** 2026-27 most likely bottoms ~82.6 ft (P(<79) ~1.3%, **no R3**
+  this year — the start is too high); 2027-28 carries the **compound, bimodal**
+  crash risk (P(severe) 0.5% → ~13% if 2026-27 is bad). See
+  `docs/findings/layer1_v2_scenarios.md`.
+- **v1 (lagged linear regression, `layers/enso_to_lake.py`) is DEPRECATED** — kept
+  for reference only; it materially understated the tails (the reason for v2).
+- **Known gaps:** no watershed rainfall data; small R2/R3 analog pools; RONI→ONI
+  offset is approximate; residual unexpected-crash probability (~10%).
 
 #### Layer 2 — Lake level → Canal capacity
 Approach: piecewise/lookup function from operational rules (draft restriction by lake level → daily transits).
@@ -161,9 +164,17 @@ A "Mild" scenario is intentionally excluded — June 2026 NOAA / WMO / IRI forec
 
 ## Decision log
 
-Significant methodology decisions are recorded as short ADR-style files in `docs/decisions/`. Foundational decisions made during planning:
-- Quarterly (not monthly) resolution
+Significant methodology decisions are recorded as short ADR-style files in `docs/decisions/`.
+
+Foundational decisions made during planning (not yet split into individual ADR files):
+- Quarterly (not monthly) resolution for the cascade output
 - Dual baseline (Q1 2026 incremental + Q1 2024 historical-normal)
 - Three scenarios; no "Mild"
 - Canal impact only, isolated from other disruptions
 - Elasticity-based freight rate model calibrated to 2024
+
+Recorded ADRs:
+- [ADR-007 — Layer 1 v1 → v2 (lagged regression → regime engine)](docs/decisions/ADR-007-layer1-v1-to-v2-regime-engine.md)
+  - Includes the sub-decisions: starting-condition × ENSO **regime** structure;
+    R3 low-start cut revised 84.0 → 84.5; **Monte Carlo** for Layer 1 (relaxing the
+    original deterministic principle); 78 ft treated as an **ACP-defended floor**.
