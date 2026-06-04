@@ -29,6 +29,7 @@ task-4 draws more severe than any historical analog.
 
 from __future__ import annotations
 
+from functools import lru_cache
 from pathlib import Path
 
 import numpy as np
@@ -62,9 +63,16 @@ class NoAnalogsError(Exception):
     """Raised when a regime has no historical analogs to sample (e.g. R4)."""
 
 
+@lru_cache(maxsize=1)
 def _load_daily() -> pd.Series:
-    """Daily Gatún level (ft) indexed by date."""
+    """Daily Gatún level (ft) indexed by date (cached)."""
     return pd.read_csv(DAILY_CSV, parse_dates=["date"]).set_index("date")["gatun_level_ft"]
+
+
+@lru_cache(maxsize=256)
+def _cached_analog(year: int) -> pd.Series:
+    """Cached analog trajectory for a year (keyed by year; uses cached daily)."""
+    return _analog_trajectory(year, _load_daily())
 
 
 def _analog_trajectory(year: int, daily: pd.Series) -> pd.Series:
@@ -79,8 +87,9 @@ def _analog_trajectory(year: int, daily: pd.Series) -> pd.Series:
     return s.reset_index(drop=True)
 
 
+@lru_cache(maxsize=1)
 def _regime_pools() -> dict[str, list[int]]:
-    """Map each regime label to its list of analog dry-season years."""
+    """Map each regime label to its list of analog dry-season years (cached)."""
     reg = pd.read_csv(REGIMES_CSV)
     pools: dict[str, list[int]] = {}
     for r in reg.itertuples():
@@ -150,7 +159,6 @@ def sample_trajectory(
     if n_samples < 1:
         raise ValueError("n_samples must be >= 1")
 
-    daily = _load_daily()
     if force_unexpected_crash:
         pool = list(UNEXPECTED_CRASH_ANALOGS)
         effective_regime = "UNEXPECTED_CRASH"
@@ -171,7 +179,7 @@ def sample_trajectory(
             "must avoid R4 or use a documented fallback — do not interpolate."
         )
 
-    analogs = {y: _analog_trajectory(y, daily) for y in pool}
+    analogs = {y: _cached_analog(y) for y in pool}
     rng = np.random.default_rng(random_state)
     chosen = _select_analogs(pool, starting_level_ft, analogs, n_samples, rng, weight_by_similarity)
 
