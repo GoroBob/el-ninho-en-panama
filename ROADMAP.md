@@ -35,13 +35,28 @@ Layers are done in causal order: 1 → 2 → 3 → 4 → 5.
 #### Layer 1 — ENSO → Gatun Lake level
 Approach: lagged regression of ONI index against lake level anomaly (~2–3 month lag expected).
 Key data sources expected: NOAA ONI index, Panama Canal Authority lake level history.
-- [ ] Data collected (NOAA ONI)
-- [ ] Data collected (Gatun Lake levels)
-- [ ] Sources documented
-- [ ] Exploratory notebook complete (ONI vs lake level relationship visible?)
-- [ ] Model implemented
-- [ ] Validated against 2024
-- [ ] Methodology written up
+- [x] Data collected (NOAA ONI)
+- [~] Data collected (Gatun Lake levels) — **partial, known gap** (see note)
+- [x] Sources documented
+- [x] Exploratory notebook complete (ONI vs lake level relationship visible?)
+- [x] Model implemented
+- [x] Validated against 2024
+- [x] Methodology written up
+
+**Layer 1 notes (completed 2026-06-04):**
+- **ONI:** fetched 1950→present (916 seasons) via `python -m panama_model.data.fetch_oni`.
+- **Gatun Lake — PARTIAL / known gap.** No clean machine-readable multi-decade
+  series was automatically obtainable. We curated 8 cited monthly observations
+  (2023–2025 El Niño + recovery) plus the ACP 5-yr monthly climatology, embedded
+  with provenance in `python -m panama_model.data.build_gatun`. The full ACP
+  daily record (1965–present) and the 1997-98 / 2015-16 numeric levels still
+  require **manual acquisition** — steps documented in `docs/sources/02_gatun_lake.md`.
+- **Model:** lagged linear regression, lag = 2 months, slope −1.20 m/°C,
+  intercept +0.30 m, r² = 0.75, p = 0.005 (`data/processed/layer1_coefficients.yaml`).
+- **2024 validation:** RMSE = 1.70 ft (0.52 m), MAE = 1.37 ft — *in-sample*
+  (all reliable lake data lies within the 2024 event). See methodology doc.
+- **Follow-up:** refit once a continuous historical Gatun series is acquired; the
+  linear fit over-extrapolates for the Super scenario (~75 ft).
 
 #### Layer 2 — Lake level → Canal capacity
 Approach: piecewise/lookup function from operational rules (draft restriction by lake level → daily transits).
