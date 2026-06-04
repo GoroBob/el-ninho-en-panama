@@ -1,6 +1,14 @@
 """
 Layer 1: ENSO -> Gatún Lake level.
 
+.. deprecated:: task-4
+   **DEPRECATED — superseded by the regime-based scenario engine**
+   (``panama_model.scenarios.dry_season`` + ``layers.regimes`` + ``layers.trajectory``).
+   This single-line monthly-anomaly model materially understates the tails (one
+   trajectory per scenario; no crash regime, no bimodality, no compound two-year
+   risk). **Kept for reference only** until the article ships — do not use it for
+   forecasts. See ``docs/findings/layer1_v2_scenarios.md``.
+
 Translates the Oceanic Niño Index (ONI) into a Gatún Lake water-level anomaly
 using a lagged linear regression. El Niño (warm ENSO, high ONI) suppresses
 rainfall over the Panama Canal watershed, drawing the lake down a few months
