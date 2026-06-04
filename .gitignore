@@ -45,8 +45,10 @@ Thumbs.db
 .env
 .env.local
 
-# Data (ignore contents but keep folder structure)
+# Data (ignore contents but keep folder structure + the folder READMEs)
 data/raw/**
 !data/raw/.gitkeep
+!data/raw/README.md
 data/processed/**
 !data/processed/.gitkeep
+!data/processed/README.md
