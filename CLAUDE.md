@@ -150,6 +150,9 @@ Quantitative model of the 2026–2027 El Niño event's impact on Panama Canal ca
 - Placeholder Streamlit dashboard in `dashboard/app.py`
 - Documentation structure (`docs/methodology/`, `docs/sources/`, etc.)
 - README.md and this file
+- ROADMAP.md with phased plan and per-layer progress tracking
+
+See ROADMAP.md at the repo root for the phased plan and per-layer progress. Keep ROADMAP.md in sync with reality — when a layer step is completed, check it off there.
 
 ### Pending ⏳
 
@@ -159,6 +162,21 @@ Quantitative model of the 2026–2027 El Niño event's impact on Panama Canal ca
 - **Test suite:** Unit tests for layer functions and integration tests
 - **Containerization:** Docker setup for reproducible deployment
 - **External documentation:** Detailed methodology write-ups in `docs/methodology/`
+
+---
+
+## Working rhythm
+
+Work proceeds layer-by-layer, end-to-end. For each of the 5 layers, complete the full loop before moving on:
+
+1. **Collect data** — pull source data into `data/raw/`
+2. **Document sources** — write markdown notes in `docs/sources/` (where it came from, columns, gotchas, license)
+3. **Explore** — notebook in `notebooks/` to inspect, plot, sanity-check relationships
+4. **Implement** — the layer function in `src/panama_model/layers/`
+5. **Validate** — check against the 2024 El Niño event where possible
+6. **Document methodology** — write the layer explanation in `docs/methodology/`
+
+Methodology and source documents are produced as part of each layer's loop, not as a separate upfront documentation phase. Update ROADMAP.md after each completed step.
 
 ---
 

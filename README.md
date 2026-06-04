@@ -11,6 +11,12 @@ Quantitative model of the 2026–2027 El Niño event's impact on Panama Canal ca
 
 ---
 
+## Project status and roadmap
+
+The project is structured in phases — scaffolding (done), layer-by-layer modeling, integration, dashboard, and report. We build each of the 5 modeling layers end-to-end (data → experiment → model → validate → document) before moving to the next. See [ROADMAP.md](ROADMAP.md) for the full plan and current status.
+
+---
+
 ## Five-Layer Cascade
 
 ```
