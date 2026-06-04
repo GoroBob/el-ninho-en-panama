@@ -1,0 +1,39 @@
+[tool.poetry]
+name = "panama-elnino-model"
+version = "0.1.0"
+description = "Quantitative model of El Niño 2026–27 impact on Panama Canal capacity and global maritime logistics"
+authors = ["Boris Cabrera <boris.cabrera@bain.com>"]
+readme = "README.md"
+packages = [
+    {include = "panama_model", from = "src"}
+]
+
+[tool.poetry.dependencies]
+python = "^3.11"
+pandas = "*"
+numpy = "*"
+scipy = "*"
+matplotlib = "*"
+plotly = "*"
+streamlit = "*"
+requests = "*"
+python-dotenv = "*"
+pyyaml = "*"
+
+[tool.poetry.group.dev.dependencies]
+pytest = "*"
+pytest-cov = "*"
+ruff = "*"
+black = "*"
+jupyter = "*"
+ipykernel = "*"
+
+[build-system]
+requires = ["poetry-core>=2.0.0,<3.0.0"]
+build-backend = "poetry.core.masonry.api"
+
+[tool.ruff]
+line-length = 100
+
+[tool.black]
+line-length = 100
