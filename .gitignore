@@ -37,18 +37,12 @@ env/
 # OS
 Thumbs.db
 
-# Jupyter
+# Jupyter — track notebooks (outputs stripped), ignore checkpoints and exports
 .ipynb_checkpoints/
-*.ipynb
+
+# Exports — derived artifacts, regenerate with nbconvert
+exports/
 
 # Environment
 .env
 .env.local
-
-# Data (ignore contents but keep folder structure + the folder READMEs)
-data/raw/**
-!data/raw/.gitkeep
-!data/raw/README.md
-data/processed/**
-!data/processed/.gitkeep
-!data/processed/README.md

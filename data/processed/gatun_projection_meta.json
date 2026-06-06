@@ -1,0 +1,17 @@
+{
+  "projected_dry_season_start_level_ft": 84.8,
+  "projected_dry_season_start_level_date": "2026-08-05",
+  "target_date_requested": "2026-11-01",
+  "reached_target_date": false,
+  "reason": "ACP projection horizon ends 2026-08-05 (~2 months); it does not extend to Nov 1 2026 and does not cover the dry-season minimum.",
+  "download_date": "2026-06-04",
+  "source": "ACP_indicators_PDF_chart_2026-06-04",
+  "source_url": "https://evtms-rpts.pancanal.com/eng/h2o/index.html",
+  "last_projection_upload": "2026-06-02 14:23 (GMT-5)",
+  "projection_horizon": "2026-06-01 to 2026-08-05",
+  "value_range_ft": [
+    84.8,
+    85.2
+  ],
+  "method_note": "Values read from the rendered ACP indicators PDF projection chart at its x-axis tick marks, quantized to the chart's 0.1-ft grid (+/-0.05 ft). Start (85.2, = official level) and end (84.8 @ Aug 5) are high-confidence; intermediate ticks +/-0.1 ft. Precise daily CSV (Gatun_Water_Level_Projection.csv) was UNREACHABLE this session (ACP DNS failure) - re-fetch before task 2."
+}

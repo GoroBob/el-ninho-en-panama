@@ -1,0 +1,9 @@
+year,month,gatun_level_ft,kind,source
+2023,8,79.6,obs,Reuters via PIIE (Aug 2023 low ~79.6 ft)
+2023,9,79.7,obs,Reuters via PIIE (late Sep 2023 = 24.2 m ~ 79.7 ft; normal Sep ~26.6 m)
+2023,11,81.0,approx,PIIE/gcaptain (hovered ~80 ft Jun–Nov 2023 vs normal ~88 ft)
+2024,3,80.0,obs,US BTS data spotlight (Mar 2024 ~80 ft)
+2024,4,79.0,obs,US BTS data spotlight (Apr 2024 dry-season low ~79 ft)
+2024,8,85.0,obs,"PIIE (Aug 2024 recovery to ~85 ft, near 5-yr avg 85.3)"
+2025,2,88.9,obs,"Newsroom Panama (Feb 7 2025 = 88.9 ft, historic highs)"
+2026,6,85.2,obs,ACP official PDF indicator (Jun 4 2026 = 85.2 ft)

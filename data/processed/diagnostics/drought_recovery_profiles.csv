@@ -1,0 +1,11 @@
+year,min_level_ft,min_date,days_to_recover_to_84ft,days_to_recover_to_86ft,days_to_recover_to_climatology,peak_recovery_level_ft,enso_category_of_event,enso_category_of_following_year
+1977,81.33,1977-04-30,114.0,169.0,167.0,87.79,Weak,Weak
+1983,81.61,1983-04-26,70.0,143.0,134.0,87.88,Super,Moderate
+1998,78.55,1998-04-22,116.0,152.0,127.0,87.92,Super,La Nina-Strong
+2014,81.52,2014-04-23,163.0,201.0,208.0,87.85,Neutral,Weak
+2016,78.61,2016-04-30,135.0,169.0,168.0,88.3,Super,La Nina-Weak
+2017,81.51,2017-04-29,124.0,202.0,213.0,88.14,Neutral,La Nina-Weak
+2019,80.73,2019-04-30,245.0,509.0,457.0,84.22,Weak,Weak
+2020,80.51,2020-04-30,78.0,143.0,91.0,88.45,Weak,La Nina-Moderate
+2023,81.92,2023-04-30,446.0,491.0,463.0,81.87,Neutral,Super
+2024,80.17,2024-04-23,87.0,132.0,104.0,88.8,Super,Neutral

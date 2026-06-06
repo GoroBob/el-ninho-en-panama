@@ -1,0 +1,14 @@
+slope_m_per_oni: -0.22921792713960587
+intercept_m: 0.04464542817791964
+lag_months: 2
+r_value: -0.43435484693836923
+r_squared: 0.18866413305885416
+p_value: 8.25067120779342e-35
+n_observations: 727
+rmse_anomaly_m: 0.40963473631672975
+mae_anomaly_m: 0.31372157222979913
+target: gatun_lake_anomaly_m_vs_1991_2020_climatology
+fitted_on: '2026-06-04'
+note: Fit on official ACP daily Gatun history (1965-present), aggregated to monthly
+  anomalies. ONI is a weak but highly significant linear predictor (r2 ~ 0.19). See
+  docs/methodology/layer1_enso_to_lake.md.

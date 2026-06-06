@@ -1,0 +1,49 @@
+{
+  "source": "NOAA CPC Official ENSO Strength Probabilities (RONI-based)",
+  "source_urls": [
+    "https://www.cpc.ncep.noaa.gov/products/analysis_monitoring/enso_advisory/ensodisc.shtml",
+    "https://cpc.ncep.noaa.gov/products/analysis_monitoring/enso/roni/strengths/"
+  ],
+  "issue_date": "2026-05-14",
+  "issue_label": "Issued May 2026",
+  "access_date": "2026-06-04",
+  "alert_status": "El Nino Watch",
+  "peak_season": "DJF 2026-27 (Dec 2026 - Feb 2027)",
+  "basis": "Relative ONI (RONI), ERSSTv5, 1991-2020 base; Nino-3.4 (170-120W,5S-5N)",
+  "el_nino_total_probability": 96,
+  "neutral_probability": 4,
+  "la_nina_total_probability": 0,
+  "categories": [
+    {
+      "category": "Neutral",
+      "probability": 4,
+      "peak_oni_range_low": -0.5,
+      "peak_oni_range_high": 0.5
+    },
+    {
+      "category": "Weak El Nino",
+      "probability": 11,
+      "peak_oni_range_low": 0.5,
+      "peak_oni_range_high": 1.0
+    },
+    {
+      "category": "Moderate El Nino",
+      "probability": 25,
+      "peak_oni_range_low": 1.0,
+      "peak_oni_range_high": 1.5
+    },
+    {
+      "category": "Strong El Nino",
+      "probability": 29,
+      "peak_oni_range_low": 1.5,
+      "peak_oni_range_high": 2.0
+    },
+    {
+      "category": "Very Strong (Super) El Nino",
+      "probability": 31,
+      "peak_oni_range_low": 2.0,
+      "peak_oni_range_high": null
+    }
+  ],
+  "note": "Probabilities sum to 100%. Max single category = 31% (Very Strong). Discussion: no strength category exceeds 37% (that 37% is NDJ Very Strong)."
+}
