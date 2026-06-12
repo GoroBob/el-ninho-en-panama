@@ -1,5 +1,8 @@
 # Panama Canal × El Niño Logistics Model
 
+## Disclaimer
+The projects contained in this repository are personal initiatives developed entirely in my individual capacity. All ideas, methodologies, analyses, and conclusions presented here are exclusively my own and do not represent, reflect, or relate in any way to the views, positions, or work of my employer or any other organization, institution, or third party. These projects are simulations and intellectual exercises intended for exploratory and educational purposes; their results do not imply certainty or constitute professional advice. You are welcome and encouraged to use, share, and build upon this work freely, with the understanding that you do so at your own discretion and responsibility. 
+
 ## Project Summary
 
 Quantitative model of the 2026–2027 El Niño event's impact on Panama Canal capacity and global maritime logistics. The model traces a cascade from El Niño intensity (ONI index) through Lake Gatun levels, daily transit capacity, vessel rerouting, and ultimately freight rate increases. Three scenarios (Moderate, Strong, Super) are modeled quarterly from Q3 2026 through Q2 2028 across four major shipping routes.
